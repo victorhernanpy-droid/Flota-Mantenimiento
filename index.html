@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Mantenimiento de Flota Pro</title>
+    <style>
+        :root {
+            --bg-main: #f1f5f9;
+            --panel-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 25px;
+        }
+
+        .main-container {
+            max-width: 1250px;
+            margin: 0 auto;
+            background: var(--panel-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        h1, h2, h3 {
+            color: var(--text-dark);
+            margin-top: 0;
+        }
+
+        p {
+            color: var(--text-muted);
+            margin-top: -5px;
+            margin-bottom: 25px;
+        }
+
+        /* NAVEGACIÓN POR PESTAÑAS (TABS) */
+        .tabs-nav {
+            display: flex;
+            gap: 5px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: 8px 8px 0 0;
+            transition: all 0.2s;
+        }
+
+        .tab-button:hover {
+            background: #e2e8f0;
+            color: var(--text-dark);
+        }
+
+        .tab-button.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* TARJETAS DEL DASHBOARD */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            border-left: 6px solid var(--primary);
+            transition: transform 0.2s;
+        }
+
+        .metric-card:hover { transform: translateY(-2px); }
+        .metric-card.operativos { border-left-color: var(--success); }
+        .metric-card.taller { border-left-color: var(--danger); }
+        .metric-card.costoso { border-left-color: var(--warning); }
+
+        .metric-card h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .metric-card .value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .metric-card .subtext {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        /* FORMULARIOS Y LAYOUT */
+        .form-panel {
+            background: #f8fafc;
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 25px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .input-group-custom {
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-group-custom select {
+            flex: 1;
+        }
+
+        input, select, textarea {
+            padding: 10px;
+            font-size: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            outline: none;
+            background: #ffffff;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+
+        button {
+            padding: 12px 20px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:hover { background-color: var(--primary-hover); }
+        .btn-success { background-color: var(--success); }
+        .btn-success:hover { background-color: #15803d; }
+        .btn-danger { background-color: var(--danger); }
+        .btn-danger:hover { background-color: #dc2626; }
+        .btn-warning { background-color: var(--warning); color:#0f172a; }
+        .btn-warning:hover { background-color: #d97706; }
+        .btn-excel { background-color: #10b981; font-size: 1.1rem; padding: 15px 30px; }
+        .btn-excel:hover { background-color: #059669; }
+        .btn-download-app { background-color: #4f46e5; font-size: 1.1rem; padding: 15px 30px; }
+        .btn-download-app:hover { background-color: #4338ca; }
+
+        /* TABLAS */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #ffffff;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: #475569;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover { background-color: #f8fafc; }
+
+        /* BADGES */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            display: inline-block;
+        }
+        .badge-preventivo { background-color: #dcfce7; color: #166534; }
+        .badge-correctivo { background-color: #fee2e2; color: #991b1b; }
+        .badge-status-ok { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .badge-status-taller { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+
+        .search-box {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .export-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 30px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .action-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <h1>🚛 Sistema de Control de Mantenimiento de Flota</h1>
+    <p>Panel corporativo integrado para el control de inventario de flota, mantenimiento y auditoría de costos.</p>
+
+    <div class="tabs-nav">
+        <button class="tab-button active" onclick="cambiarPestana('tab-dashboard')">📊 Dashboard & Flota</button>
+        <button class="tab-button" onclick="cambiarPestana('tab-registro')">🛠️ Registrar Mantenimiento</button>
+        <button class="tab-button" onclick="cambiarPestana('tab-historial')">📋 Historial de Intervenciones</button>
+        <button class="tab-button" onclick="cambiarPestana('tab-modificaciones')">✏️ Modificaciones</button>
+        <button class="tab-button" onclick="cambiarPestana('tab-exportar')" style="color: #10b981;">📥 Descarga & Respaldos</button>
+    </div>
+
+    <div id="tab-dashboard" class="tab-content active">
+        <h2>Estado Operativo de la Flota</h2>
+        <div class="dashboard-grid">
+            <div class="metric-card operativos">
+                <h3>Vehículos Operativos</h3>
+                <div class="value" id="dash-operativos">0</div>
+                <div class="subtext">Listos para reparto local e interior</div>
+            </div>
+            <div class="metric-card taller">
+                <h3>Vehículos en Taller</h3>
+                <div class="value" id="dash-taller">0</div>
+                <div class="subtext">No disponibles actualmente</div>
+            </div>
+            <div class="metric-card costoso">
+                <h3>Vehículo Más Costoso</h3>
+                <div class="value" id="dash-vehiculo-costoso">Ninguno</div>
+                <div class="subtext" id="dash-valor-costoso">Total acumulado: $0.00</div>
+            </div>
+        </div>
+
+        <h2>➕ Registrar Nuevo Vehículo a la Flota</h2>
+        <div class="form-panel">
+            <form id="form-vehiculo" onsubmit="guardarVehiculo(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="txtVehiculoId">Código / Placa del Vehículo</label>
+                        <input type="text" id="txtVehiculoId" placeholder="Ej: CAM-03 o ABC-123" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cmbTipoVehiculo">Tipo de Unidad</label>
+                        <select id="cmbTipoVehiculo" required>
+                            <option value="Furgón">Furgón</option>
+                            <option value="Camioneta Cerrada">Camioneta Cerrada</option>
+                            <option value="Camión">Camión</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="txtChofer">Nombre del Chofer Asignado</label>
+                        <input type="text" id="txtChofer" placeholder="Ej: Nelson Benítez" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-success">➕ Dar de Alta Vehículo</button>
+            </form>
+        </div>
+
+        <h2>Situación por Unidad Activa</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código/Placa</th>
+                        <th>Tipo de Vehículo</th>
+                        <th>Chofer Asignado</th>
+                        <th>Estado Actual</th>
+                        <th>Acción Rápida</th>
+                        <th>Gestión</th>
+                    </tr>
+                </thead>
+                <tbody id="grid-situacion-vehiculos"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-registro" class="tab-content">
+        <h2>Registrar Orden de Mantenimiento</h2>
+        <div class="form-panel">
+            <form id="form-mantenimiento" onsubmit="guardarMantenimiento(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="cmbVehiculo">Seleccionar Vehículo</label>
+                        <select id="cmbVehiculo" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cmbTipoMant">Tipo de Mantenimiento</label>
+                        <select id="cmbTipoMant" onchange="actualizarItemsCategoria()" required>
+                            <option value="PREVENTIVO">Preventivo (Rutina/Control)</option>
+                            <option value="CORRECTIVO">Correctivo (Falla/Reparación)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cmbItem">Ítem / Componente</label>
+                        <div class="input-group-custom">
+                            <select id="cmbItem" required></select>
+                            <button type="button" class="btn-success" style="padding: 5px 12px;" onclick="agregarConceptoPersonalizado()" title="Agregar un concepto que no está en la lista">➕ Otro</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="txtFactura">N° Factura / Orden de Servicio</label>
+                        <input type="text" id="txtFactura" placeholder="Ej: FAC-001-12345 o OS-982" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="txtCosto">Costo Total ($)</label>
+                        <input type="number" id="txtCosto" step="0.01" min="0" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dateFecha">Fecha</label>
+                        <input type="date" id="dateFecha" required>
+                    </div>
+                </div>
+
+                <div class="form-grid" style="grid-template-columns: 1fr;">
+                    <div class="form-group">
+                        <label for="txtDetalles">Detalles adicionales o repuestos utilizados</label>
+                        <textarea id="txtDetalles" rows="3" placeholder="Ej: Cambio de correa de distribución marca Gates, cambio de filtros..."></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn-success">💾 Guardar Registro de Mantenimiento</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="tab-historial" class="tab-content">
+        <h2>Historial General de Intervenciones</h2>
+        <div class="search-box">
+            <label for="txtBuscarVehiculo" style="font-weight: bold;">🔍 Filtrar por Unidad:</label>
+            <select id="txtBuscarVehiculo" onchange="renderizarHistorial()" style="flex: 1; max-width: 300px;">
+                <option value="TODOS">-- Todos los vehículos --</option>
+            </select>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Vehículo</th>
+                        <th>N° Factura/Servicio</th>
+                        <th>Tipo</th>
+                        <th>Categoría / Ítem</th>
+                        <th>Costo ($)</th>
+                        <th>Detalles / Observación</th>
+                        <th>Gestión</th>
+                    </tr>
+                </thead>
+                <tbody id="grid-historial"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-modificaciones" class="tab-content">
+        <h2>✏️ Panel de Corrección de Datos (Modificaciones)</h2>
+        <p>Utiliza este módulo si cometiste un error ("metiste mal el dedo") al ingresar vehículos o registros de costos.</p>
+        
+        <div class="form-panel">
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 25px;">
+                <div class="form-group">
+                    <label for="cmbTipoEdicion" style="color: var(--primary);">1. Selecciona qué deseas corregir:</label>
+                    <select id="cmbTipoEdicion" onchange="cambiarTipoEdicion()">
+                        <option value="MANTENIMIENTO">Un Registro de Mantenimiento Histórico</option>
+                        <option value="VEHICULO">Datos de un Vehículo / Chofer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="cmbRegistroSeleccionado" style="color: var(--primary);">2. Selecciona el elemento específico:</label>
+                    <select id="cmbRegistroSeleccionado" onchange="cargarDatosParaEditar()"></select>
+                </div>
+            </div>
+
+            <form id="form-edit-vehiculo" onsubmit="actualizarVehiculoProcesado(event)" style="display:none;">
+                <h3>Modificar Vehículo: <span id="lblVehiculoIdEditar" style="color:var(--primary);"></span></h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="cmbTipoVehiculoEdit">Tipo de Unidad</label>
+                        <select id="cmbTipoVehiculoEdit" required>
+                            <option value="Furgón">Furgón</option>
+                            <option value="Camioneta Cerrada">Camioneta Cerrada</option>
+                            <option value="Camión">Camión</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="txtChoferEdit">Nombre del Chofer Asignado</label>
+                        <input type="text" id="txtChoferEdit" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-warning">✏️ Aplicar Cambios al Vehículo</button>
+            </form>
+
+            <form id="form-edit-mantenimiento" onsubmit="actualizarMantenimientoProcesado(event)" style="display:none;">
+                <h3>Modificar Registro de Mantenimiento</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="cmbVehiculoEdit">Vehículo</label>
+                        <select id="cmbVehiculoEdit" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cmbTipoMantEdit">Tipo de Mantenimiento</label>
+                        <select id="cmbTipoMantEdit" required>
+                            <option value="PREVENTIVO">Preventivo (Rutina/Control)</option>
+                            <option value="CORRECTIVO">Correctivo (Falla/Reparación)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="txtItemEdit">Concepto / Ítem</label>
+                        <input type="text" id="txtItemEdit" required placeholder="Ej: Cambio de Aceite">
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="txtFacturaEdit">N° Factura / Orden de Servicio</label>
+                        <input type="text" id="txtFacturaEdit" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="txtCostoEdit">Costo Total ($)</label>
+                        <input type="number" id="txtCostoEdit" step="0.01" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dateFechaEdit">Fecha</label>
+                        <input type="date" id="dateFechaEdit" required>
+                    </div>
+                </div>
+                <div class="form-grid" style="grid-template-columns: 1fr;">
+                    <div class="form-group">
+                        <label for="txtDetallesEdit">Detalles adicionales o observaciones corregidas</label>
+                        <textarea id="txtDetallesEdit" rows="3" required></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn-warning">✏️ Aplicar Cambios al Historial</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="tab-exportar" class="tab-content">
+        <h2>Módulo de Exportación y Descarga</h2>
+        <p>Generación de datos consolidados y respaldos físicos del software.</p>
+        
+        <div class="action-container">
+            <div class="export-card" style="flex: 1; min-width: 280px;">
+                <h3>Excel Administrativo</h3>
+                <p>Descarga un libro estructurado con todas las transacciones de costos e intervenciones de la flota.</p>
+                <button class="btn-excel" onclick="exportarAExcel()">🟢 Descargar Excel (.xls)</button>
+            </div>
+
+            <div class="export-card" style="flex: 1; min-width: 280px;">
+                <h3>Descargar Código Fuente</h3>
+                <p>Descarga el archivo HTML completo de la aplicación con tus modificaciones para guardarlo localmente.</p>
+                <button class="btn-download-app" onclick="descargarCodigoHTML()">💾 Descargar App (.html)</button>
+            </div>
+        </div>
+
+        <div style="text-align: right; margin-top: 50px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+            <button class="btn-danger" onclick="resetearBaseDatos()">⚠️ Resetear Aplicación (Borrar todo)</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const FLOTA_PRESET = [
+        { id: "FUR-01", nombre: "Furgón Chevrolet N400", tipo: "Furgón", chofer: "Carlos Mendoza", enTaller: false },
+        { id: "CAM-01", nombre: "Camioneta Toyota Hilux", tipo: "Camioneta Cerrada", chofer: "Juan Recalde", enTaller: false },
+        { id: "CAM-02", nombre: "Camioneta Isuzu D-Max", tipo: "Camioneta Cerrada", chofer: "Marcos Ayala", enTaller: false },
+        { id: "TRU-01", nombre: "Camión Scania P310", tipo: "Camión", chofer: "Jorge Alvarenga", enTaller: false },
+        { id: "TRU-02", nombre: "Camión Mercedes-Benz Atego", tipo: "Camión", chofer: "Luis Benítez", enTaller: false }
+    ];
+
+    const ITEMS_MANTENIMIENTO = {
+        PREVENTIVO: ["Cubiertas / Neumáticos", "Aceites y Filtros", "Alineación y Balanceo", "Pastillas de Freno", "Chequeo de Batería"],
+        CORRECTIVO: ["Motor / Rectificación", "Soldadura / Chasis", "Correa de Distribución", "Sistema Eléctrico", "Embrague / Transmisión", "Suspensión / Amortiguadores"]
+    };
+
+    let vehiculosFlota = JSON.parse(localStorage.getItem('flota_vehiculos')) || FLOTA_PRESET;
+    let historialMantenimientos = JSON.parse(localStorage.getItem('flota_historial')) || [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById('dateFecha').value = new Date().toISOString().split('T')[0];
+        inicializarSelectores();
+        actualizarItemsCategoria();
+        renderizarTodo();
+    });
+
+    function guardarEnStorage() {
+        localStorage.setItem('flota_vehiculos', JSON.stringify(vehiculosFlota));
+        localStorage.setItem('flota_historial', JSON.stringify(historialMantenimientos));
+    }
+
+    function cambiarPestana(tabId) {
+        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+        const botonActivo = Array.from(document.querySelectorAll('.tab-button')).find(btn => btn.getAttribute('onclick').includes(tabId));
+        if(botonActivo) botonActivo.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+        
+        if (tabId === 'tab-modificaciones') {
+            cambiarTipoEdicion();
+        }
+
+        renderizarTodo();
+    }
+
+    function inicializarSelectores() {
+        const cmbVehiculo = document.getElementById('cmbVehiculo');
+        const txtBuscarVehiculo = document.getElementById('txtBuscarVehiculo');
+        const cmbVehiculoEdit = document.getElementById('cmbVehiculoEdit');
+        
+        const val1 = cmbVehiculo.value;
+        const val2 = txtBuscarVehiculo.value;
+
+        cmbVehiculo.innerHTML = "";
+        cmbVehiculoEdit.innerHTML = "";
+        txtBuscarVehiculo.innerHTML = '<option value="TODOS">-- Todos los vehículos --</option>';
+
+        vehiculosFlota.forEach(v => {
+            const desc = `${v.id} - ${v.chofer}`;
+            cmbVehiculo.innerHTML += `<option value="${v.id}">${desc}</option>`;
+            cmbVehiculoEdit.innerHTML += `<option value="${v.id}">${desc}</option>`;
+            txtBuscarVehiculo.innerHTML += `<option value="${v.id}">${v.id}</option>`;
+        });
+
+        if (val1) cmbVehiculo.value = val1;
+        if (val2) txtBuscarVehiculo.value = val2;
+    }
+
+    function actualizarItemsCategoria() {
+        const tipo = document.getElementById('cmbTipoMant').value;
+        const cmbItem = document.getElementById('cmbItem');
+        cmbItem.innerHTML = "";
+        ITEMS_MANTENIMIENTO[tipo].forEach(item => {
+            cmbItem.innerHTML += `<option value="${item}">${item}</option>`;
+        });
+    }
+
+    function agregarConceptoPersonalizado() {
+        const tipoActual = document.getElementById('cmbTipoMant').value;
+        const nuevoConcepto = prompt(`Ingrese el nuevo concepto o repuesto para Mantenimiento ${tipoActual.toLowerCase()}:`);
+        if (nuevoConcepto === null) return;
+        const conceptoLimpio = nuevoConcepto.trim();
+        if (conceptoLimpio === "") return alert("El concepto no puede estar vacío.");
+
+        const cmbItem = document.getElementById('cmbItem');
+        const nuevaOpcion = document.createElement('option');
+        nuevaOpcion.value = conceptoLimpio;
+        nuevaOpcion.textContent = `${conceptoLimpio} (Personalizado)`;
+        cmbItem.appendChild(nuevaOpcion);
+        cmbItem.value = conceptoLimpio;
+    }
+
+    /* ========================================================
+       LÓGICA DEL NUEVO MÓDULO DE MODIFICACIONES Y CORRECCIONES
+       ======================================================== */
+    function cambiarTipoEdicion() {
+        const tipo = document.getElementById('cmbTipoEdicion').value;
+        const selector = document.getElementById('cmbRegistroSeleccionado');
+        selector.innerHTML = "";
+
+        if (tipo === "VEHICULO") {
+            document.getElementById('form-edit-mantenimiento').style.display = "none";
+            if(vehiculosFlota.length === 0) {
+                selector.innerHTML = "<option value=''>No hay vehículos creados</option>";
+                document.getElementById('form-edit-vehiculo').style.display = "none";
+                return;
+            }
+            vehiculosFlota.forEach(v => {
+                selector.innerHTML += `<option value="${v.id}">Placa: ${v.id} (${v.chofer})</option>`;
+            });
+            document.getElementById('form-edit-vehiculo').style.display = "block";
+        } else {
+            document.getElementById('form-edit-vehiculo').style.display = "none";
+            if(historialMantenimientos.length === 0) {
+                selector.innerHTML = "<option value=''>No hay mantenimientos en el historial</option>";
+                document.getElementById('form-edit-mantenimiento').style.display = "none";
+                return;
+            }
+            // Mostrar del más nuevo al más viejo
+            const copiaHistorial = [...historialMantenimientos].sort((a,b) => b.id - a.id);
+            copiaHistorial.forEach(m => {
+                selector.innerHTML += `<option value="${m.id}">${m.fecha} | ${m.vehiculoId} | Fac: ${m.factura || 'S/N'} | $${m.costo}</option>`;
+            });
+            document.getElementById('form-edit-mantenimiento').style.display = "block";
+        }
+        cargarDatosParaEditar();
+    }
+
+    function cargarDatosParaEditar() {
+        const tipo = document.getElementById('cmbTipoEdicion').value;
+        const idSeleccionado = document.getElementById('cmbRegistroSeleccionado').value;
+        if(!idSeleccionado) return;
+
+        if (tipo === "VEHICULO") {
+            const v = vehiculosFlota.find(item => item.id === idSeleccionado);
+            if(v) {
+                document.getElementById('lblVehiculoIdEditar').textContent = v.id;
+                document.getElementById('cmbTipoVehiculoEdit').value = v.tipo;
+                document.getElementById('txtChoferEdit').value = v.chofer;
+            }
+        } else {
+            const m = historialMantenimientos.find(item => item.id == idSeleccionado);
+            if(m) {
+                document.getElementById('cmbVehiculoEdit').value = m.vehiculoId;
+                document.getElementById('cmbTipoMantEdit').value = m.tipo;
+                document.getElementById('txtItemEdit').value = m.item;
+                document.getElementById('txtFacturaEdit').value = m.factura || "";
+                document.getElementById('txtCostoEdit').value = m.costo;
+                document.getElementById('dateFechaEdit').value = m.fecha;
+                document.getElementById('txtDetallesEdit').value = m.detalles;
+            }
+        }
+    }
+
+    function actualizarVehiculoProcesado(e) {
+        e.preventDefault();
+        const id = document.getElementById('lblVehiculoIdEditar').textContent;
+        const v = vehiculosFlota.find(item => item.id === id);
+        if(v) {
+            v.tipo = document.getElementById('cmbTipoVehiculoEdit').value;
+            v.chofer = document.getElementById('txtChoferEdit').value.trim();
+            v.nombre = `${v.tipo} ${v.id}`;
+            guardarEnStorage();
+            inicializarSelectores();
+            renderizarTodo();
+            alert("Vehículo corregido exitosamente.");
+            cambiarPestana('tab-dashboard');
+        }
+    }
+
+    function actualizarMantenimientoProcesado(e) {
+        e.preventDefault();
+        const idSeleccionado = document.getElementById('cmbRegistroSeleccionado').value;
+        const m = historialMantenimientos.find(item => item.id == idSeleccionado);
+        if(m) {
+            m.vehiculoId = document.getElementById('cmbVehiculoEdit').value;
+            m.tipo = document.getElementById('cmbTipoMantEdit').value;
+            m.item = document.getElementById('txtItemEdit').value.trim();
+            m.factura = document.getElementById('txtFacturaEdit').value.trim().toUpperCase();
+            m.costo = parseFloat(document.getElementById('txtCostoEdit').value) || 0;
+            m.fecha = document.getElementById('dateFechaEdit').value;
+            m.detalles = document.getElementById('txtDetallesEdit').value.trim();
+            
+            guardarEnStorage();
+            renderizarTodo();
+            alert("Registro de mantenimiento corregido exitosamente.");
+            cambiarPestana('tab-historial');
+        }
+    }
+    /* ======================================================== */
+
+    function guardarVehiculo(e) {
+        e.preventDefault();
+        const idInput = document.getElementById('txtVehiculoId').value.trim().toUpperCase();
+        const tipo = document.getElementById('cmbTipoVehiculo').value;
+        const chofer = document.getElementById('txtChofer').value.trim();
+
+        if(vehiculosFlota.some(v => v.id === idInput)) {
+            return alert("Ya existe un vehículo registrado con ese mismo Código/Placa.");
+        }
+
+        const nuevoVehiculo = { id: idInput, nombre: `${tipo} ${idInput}`, tipo, chofer, enTaller: false };
+        vehiculosFlota.push(nuevoVehiculo);
+        guardarEnStorage();
+        inicializarSelectores();
+        renderizarTodo();
+
+        document.getElementById('form-vehiculo').reset();
+        alert(`Vehículo ${idInput} añadido exitosamente.`);
+    }
+
+    function eliminarVehiculo(id) {
+        if(confirm(`¿Desea eliminar el vehículo ${id}?\nNota: Sus mantenimientos históricos permanecerán.`)) {
+            vehiculosFlota = vehiculosFlota.filter(v => v.id !== id);
+            guardarEnStorage();
+            inicializarSelectores();
+            renderizarTodo();
+        }
+    }
+
+    function guardarMantenimiento(e) {
+        e.preventDefault();
+        const vehiculoId = document.getElementById('cmbVehiculo').value;
+        const tipo = document.getElementById('cmbTipoMant').value;
+        const item = document.getElementById('cmbItem').value;
+        const factura = document.getElementById('txtFactura').value.trim().toUpperCase();
+        const costo = parseFloat(document.getElementById('txtCosto').value) || 0;
+        const fecha = document.getElementById('dateFecha').value;
+        const detalles = document.getElementById('txtDetalles').value.trim() || "Sin detalles adicionales.";
+
+        if (!vehiculoId) return alert("Por favor registre primero un vehículo.");
+
+        const nuevaOrden = { id: Date.now(), vehiculoId, tipo, item, factura, costo, fecha, detalles };
+        historialMantenimientos.push(nuevaOrden);
+        guardarEnStorage();
+        
+        document.getElementById('txtFactura').value = "";
+        document.getElementById('txtCosto').value = "";
+        document.getElementById('txtDetalles').value = "";
+        document.getElementById('dateFecha').value = new Date().toISOString().split('T')[0];
+
+        actualizarItemsCategoria();
+        alert("Mantenimiento registrado con éxito.");
+        cambiarPestana('tab-dashboard');
+    }
+
+    function alternarEstadoVehiculo(id) {
+        const v = vehiculosFlota.find(item => item.id === id);
+        if(v) { v.enTaller = !v.enTaller; guardarEnStorage(); renderizarTodo(); }
+    }
+
+    function eliminarMantenimiento(id) {
+        if(confirm("¿Seguro que desea eliminar este registro?")) {
+            historialMantenimientos = historialMantenimientos.filter(m => m.id !== id);
+            guardarEnStorage(); renderizarTodo();
+        }
+    }
+
+    function renderizarTodo() {
+        renderizarDashboard();
+        renderizarSituacionFlota();
+        renderizarHistorial();
+    }
+
+    function renderizarDashboard() {
+        let operativos = 0, taller = 0, gastosPorVehiculo = {};
+        vehiculosFlota.forEach(v => { if(v.enTaller) taller++; else operativos++; gastosPorVehiculo[v.id] = 0; });
+        historialMantenimientos.forEach(m => { if(gastosPorVehiculo[m.vehiculoId] !== undefined) gastosPorVehiculo[m.vehiculoId] += m.costo; });
+
+        let maxCosto = 0, idMaxCostoso = "Ninguno";
+        for (const id in gastosPorVehiculo) { if(gastosPorVehiculo[id] > maxCosto) { maxCosto = gastosPorVehiculo[id]; idMaxCostoso = id; } }
+        const vObj = vehiculosFlota.find(v => v.id === idMaxCostoso);
+
+        document.getElementById('dash-operativos').textContent = operativos;
+        document.getElementById('dash-taller').textContent = taller;
+        
+        if(maxCosto > 0) {
+            document.getElementById('dash-vehiculo-costoso').textContent = idMaxCostoso;
+            document.getElementById('dash-valor-costoso').textContent = `${vObj ? vObj.nombre : 'Unidad remota'} ($${maxCosto.toFixed(2)})`;
+        } else {
+            document.getElementById('dash-vehiculo-costoso').textContent = "Ninguno";
+            document.getElementById('dash-valor-costoso').textContent = "Sin gastos acumulados";
+        }
+    }
+
+    function renderizarSituacionFlota() {
+        const tbody = document.getElementById('grid-situacion-vehiculos');
+        tbody.innerHTML = "";
+        if(vehiculosFlota.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No hay vehículos registrados.</td></tr>`;
+            return;
+        }
+        vehiculosFlota.forEach(v => {
+            const bClass = v.enTaller ? "badge-status-taller" : "badge-status-ok";
+            const bText = v.enTaller ? "🛠️ En Taller" : "✅ Operativo";
+            const btnT = v.enTaller ? "Dar Alta" : "A Taller";
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${v.id}</strong></td>
+                    <td>${v.tipo}</td>
+                    <td><i>${v.chofer}</i></td>
+                    <td><span class="badge ${bClass}">${bText}</span></td>
+                    <td><button class="${v.enTaller ? 'btn-success' : 'btn-danger'}" style="padding:5px 10px; font-size:0.8rem;" onclick="alternarEstadoVehiculo('${v.id}')">${btnT}</button></td>
+                    <td><button class="btn-danger" style="padding:5px 10px; font-size:0.8rem; background-color:#64748b;" onclick="eliminarVehiculo('${v.id}')">Eliminar</button></td>
+                </tr>`;
+        });
+    }
+
+    function renderizarHistorial() {
+        const tbody = document.getElementById('grid-historial');
+        const filtro = document.getElementById('txtBuscarVehiculo').value;
+        tbody.innerHTML = "";
+
+        let filtrados = historialMantenimientos;
+        if(filtro !== "TODOS") filtrados = historialMantenimientos.filter(m => m.vehiculoId === filtro);
+        filtrados.sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+
+        if(filtrados.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No existen registros.</td></tr>`;
+            return;
+        }
+
+        filtrados.forEach(m => {
+            const parts = m.fecha.split('-');
+            const fFormateada = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : m.fecha;
+            tbody.innerHTML += `
+                <tr>
+                    <td><code>${fFormateada}</code></td>
+                    <td><strong>${m.vehiculoId}</strong></td>
+                    <td><b style="color:#475569;">${m.factura || "S/N"}</b></td>
+                    <td><span class="badge ${m.tipo === "PREVENTIVO" ? "badge-preventivo" : "badge-correctivo"}">${m.tipo}</span></td>
+                    <td>${m.item}</td>
+                    <td><strong>$${m.costo.toFixed(2)}</strong></td>
+                    <td><span class="text-muted" style="font-size:0.85rem;">${m.detalles}</span></td>
+                    <td><button class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="eliminarMantenimiento(${m.id})">❌</button></td>
+                </tr>`;
+        });
+    }
+
+    function exportarAExcel() {
+        if(historialMantenimientos.length === 0) return alert("No hay datos para exportar.");
+        let excelTemplate = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"><style>th { background-color: #2563eb; color: white; font-weight: bold; border: 1px solid #cbd5e1; padding: 6px; } td { border: 1px solid #cbd5e1; padding: 6px; }</style></head>
+        <body>
+            <h3>REPORTE DE MANTENIMIENTO DE FLOTA</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Vehículo</th>
+                        <th>N° Factura / Orden</th>
+                        <th>Tipo</th>
+                        <th>Ítem / Categoría</th>
+                        <th>Costo ($)</th>
+                        <th>Especificaciones</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+        historialMantenimientos.forEach(m => {
+            const parts = m.fecha.split('-');
+            const fExcel = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : m.fecha;
+            excelTemplate += `
+                <tr>
+                    <td>${fExcel}</td>
+                    <td>${m.vehiculoId}</td>
+                    <td>${m.factura || "S/N"}</td>
+                    <td>${m.tipo}</td>
+                    <td>${m.item}</td>
+                    <td>${m.costo.toFixed(2)}</td>
+                    <td>${m.detalles}</td>
+                </tr>`;
+        });
+
+        excelTemplate += `</tbody></table></body></html>`;
+        const blob = new Blob([excelTemplate], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url; link.download = `Reporte_Flota_${new Date().toISOString().split('T')[0]}.xls`;
+        document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
+    }
+
+    function descargarCodigoHTML() {
+        const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = "Sistema_Mantenimiento_Flota_Completo.html";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+
+    function resetearBaseDatos() {
+        if(confirm("🚨 ¡ADVERTENCIA!\n\n¿Desea borrar permanentemente todo el historial y vehículos?")) {
+            localStorage.clear(); vehiculosFlota = [...FLOTA_PRESET]; historialMantenimientos = [];
+            inicializarSelectores(); renderizarTodo(); cambiarPestana('tab-dashboard');
+        }
+    }
+</script>
+
+</body>
+</html>
